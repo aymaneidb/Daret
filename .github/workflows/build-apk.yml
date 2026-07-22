@@ -7,24 +7,50 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -e
+          yes | sdkmanager --licenses >/dev/null || true
+
+          COMPILE_SDK=$(grep -RhoE 'compileSdk(?:Version)?[[:space:]]*=[[:space:]]*[0-9]+' . --include='build.gradle' --include='build.gradle.kts' 2>/dev/null | head -n 1 | grep -oE '[0-9]+' || true)
+          if [ -z "$COMPILE_SDK" ]; then
+            COMPILE_SDK=34
+          fi
+
+          sdkmanager "platform-tools" "platforms;android-${COMPILE_SDK}" "build-tools;${COMPILE_SDK}.0.0"
+
+      - name: Configure local.properties
+        shell: bash
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+
       - name: Build debug APK
         shell: bash
         run: |
+          chmod +x ./gradlew
           set -o pipefail
           ./gradlew \
             --no-daemon \
-            --no-configuration-cache \
             --stacktrace \
             --warning-mode all \
             :app:assembleDebug 2>&1 | tee gradle-build.log
+
       - name: Upload Gradle build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gradle-build-log
           path: gradle-build.log
+          
