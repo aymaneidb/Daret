@@ -1,19 +1,29 @@
 name: Build debug APK
+
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Set up JDK
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
-          cache: gradle
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -22,27 +32,70 @@ jobs:
         shell: bash
         run: |
           set -e
+
           yes | sdkmanager --licenses >/dev/null || true
 
-          COMPILE_SDK=$(grep -RhoE 'compileSdk(?:Version)?[[:space:]]*=[[:space:]]*[0-9]+' . --include='build.gradle' --include='build.gradle.kts' 2>/dev/null | head -n 1 | grep -oE '[0-9]+' || true)
+          COMPILE_SDK=$(
+            grep -RhoE \
+              'compileSdk(Version)?[[:space:]]*=?[[:space:]]*[0-9]+' \
+              . \
+              --include='build.gradle' \
+              --include='build.gradle.kts' \
+              2>/dev/null \
+            | head -n 1 \
+            | grep -oE '[0-9]+' \
+            || true
+          )
+
           if [ -z "$COMPILE_SDK" ]; then
             COMPILE_SDK=34
           fi
 
-          sdkmanager "platform-tools" "platforms;android-${COMPILE_SDK}" "build-tools;${COMPILE_SDK}.0.0"
+          echo "Compile SDK detected: $COMPILE_SDK"
+
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-${COMPILE_SDK}"
 
       - name: Configure local.properties
         shell: bash
         run: |
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          SDK_PATH="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$SDK_PATH" > local.properties
+          cat local.properties
+
+      - name: Configure Gradle properties
+        shell: bash
+        run: |
+          touch gradle.properties
+
+          sed -i '/^android.useAndroidX=/d' gradle.properties
+          sed -i '/^org.gradle.configuration-cache=/d' gradle.properties
+
+          echo "android.useAndroidX=true" >> gradle.properties
+          echo "org.gradle.configuration-cache=false" >> gradle.properties
+
+      - name: Verify Gradle configuration
+        shell: bash
+        run: |
+          echo "----- Gradle version -----"
+          gradle --version
+
+          echo "----- gradle.properties -----"
+          cat gradle.properties
+
+          echo "----- Required properties -----"
+          grep -n '^android.useAndroidX=true$' gradle.properties
+          grep -n '^org.gradle.configuration-cache=false$' gradle.properties
 
       - name: Build debug APK
         shell: bash
         run: |
-          chmod +x ./gradlew
           set -o pipefail
-          ./gradlew \
+
+          gradle \
             --no-daemon \
+            --no-configuration-cache \
             --stacktrace \
             --warning-mode all \
             :app:assembleDebug 2>&1 | tee gradle-build.log
@@ -53,4 +106,14 @@ jobs:
         with:
           name: gradle-build-log
           path: gradle-build.log
-          
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daret-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
