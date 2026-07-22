@@ -1,22 +1,48 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Daret — rotation gourmande entre amis
 
-# Run and deploy your AI Studio app
+Daret is a native Android application for a group of friends who take turns hosting a Moroccan meal every 15 days.
 
-This contains everything you need to run your app locally.
+## Main features
 
-View your app in AI Studio: https://ai.studio/apps/b1965250-27db-45da-874b-d8fb7e44999e
+- Member and profile management
+- Editable hosting rotation
+- Event date, time, location and Google Maps access
+- Large Moroccan shared dishes only
+- RSVP statuses and accompanying guests
+- Public invitation/deep-link structure
+- WhatsApp invitation sharing
+- Event history, statistics, suggestions and notifications
+- Local Room database with demo data
+- Moroccan visual identity, branded launcher icon and preloader
 
-## Run Locally
+## Included main dishes
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+The demo catalogue focuses on large dishes intended for sharing: Pastilla, Chwa, Djaj mhamer, Rfissa, Seffa medfouna, Méchoui, Tanjia, Mrouzia, couscous, meat tagines, fish and seafood platters.
 
+## Build an APK
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+See [`BUILD_APK.md`](BUILD_APK.md). The project includes an automatic GitHub Actions workflow at `.github/workflows/build-apk.yml`.
+
+The debug APK output is:
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+## Technical stack
+
+- Kotlin
+- Jetpack Compose / Material 3
+- Room
+- Coroutines and Flow
+- Android SDK 35
+- Java 17
+- Gradle 8.9 / Android Gradle Plugin 8.7.3
+
+## Important architecture note
+
+The current database is local to each Android device. Real-time synchronization between all friends requires a shared backend such as Supabase, Firebase or a custom API.
+
+The invitation URL is configurable in `gradle.properties`:
+
+`DARET_INVITE_BASE_URL=https://daretfood.app/invite`
+
+A real public invitation page must be deployed at that address. The app already supports Android deep links, but an APK by itself cannot host a public webpage for people who do not have the app installed.

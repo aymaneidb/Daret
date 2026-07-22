@@ -1,11 +1,12 @@
 package com.example.repository
 
-import com.example.data.dao.*
+import androidx.room.withTransaction
 import com.example.data.database.AppDatabase
 import com.example.data.model.*
 import kotlinx.coroutines.flow.Flow
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
 
 class DournaRepository(private val database: AppDatabase) {
     private val userDao = database.userDao()
@@ -31,7 +32,7 @@ class DournaRepository(private val database: AppDatabase) {
     suspend fun deleteSuggestion(suggestion: Suggestion) =
         suggestionDao.deleteSuggestion(suggestion)
 
-    // Dish Votes
+    // Dish votes
     val allDishVotes: Flow<List<DishVote>> = dishVoteDao.getAllVotes()
 
     fun getDishVotesForEvent(eventId: Long): Flow<List<DishVote>> =
@@ -46,46 +47,68 @@ class DournaRepository(private val database: AppDatabase) {
         }
     }
 
-    // Users / Members
+    // Users / members
     val allUsers: Flow<List<User>> = userDao.getAllUsers()
     val activeUsers: Flow<List<User>> = userDao.getActiveUsers()
 
     suspend fun getUserById(userId: Long): User? = userDao.getUserById(userId)
 
-    suspend fun insertUser(user: User): Long {
+    suspend fun insertUser(user: User): Long = database.withTransaction {
         val newUserId = userDao.insertUser(user)
-        // Add user to end of rotation queue
         val currentQueue = rotationDao.getRotationQueueList()
-        val nextPos = (currentQueue.maxOfOrNull { it.position } ?: 0) + 1
+        val nextPosition = (currentQueue.maxOfOrNull { it.position } ?: 0) + 1
         rotationDao.insertRotationItem(
-            RotationItem(userId = newUserId, position = nextPos)
+            RotationItem(userId = newUserId, position = nextPosition)
         )
-        return newUserId
+        newUserId
     }
 
     suspend fun updateUser(user: User) = userDao.updateUser(user)
 
-    suspend fun deleteUser(user: User) {
+    suspend fun deleteUser(user: User) = database.withTransaction {
+        val remainingQueue = rotationDao.getRotationQueueList()
+            .filterNot { it.userId == user.id }
+            .sortedBy { it.position }
+
+        rotationDao.deleteRotationItemForUser(user.id)
         userDao.deleteUser(user)
-        val rotationItem = rotationDao.getRotationForUser(user.id)
-        if (rotationItem != null) {
-            // Re-index remaining queue
-            val currentQueue = rotationDao.getRotationQueueList().filter { it.userId != user.id }
-            reorderRotationQueue(currentQueue.map { it.userId }, "Member deleted", "Admin")
-        }
+        persistRotationQueue(remainingQueue)
+
+        rotationDao.insertAdjustment(
+            RotationAdjustment(
+                affectedUserId = user.id,
+                previousPosition = 0,
+                newPosition = 0,
+                adjustmentType = "member_deleted",
+                reason = "Membre supprimé de la rotation",
+                changedBy = "Admin"
+            )
+        )
     }
 
     // Rotation
     val rotationQueue: Flow<List<RotationItem>> = rotationDao.getRotationQueue()
     val rotationAdjustments: Flow<List<RotationAdjustment>> = rotationDao.getAllAdjustments()
 
-    suspend fun reorderRotationQueue(userIdListInOrder: List<Long>, reason: String, changedBy: String) {
+    private suspend fun persistRotationQueue(queue: List<RotationItem>) {
+        val reindexed = queue.mapIndexed { index, item ->
+            item.copy(position = index + 1, updatedAt = System.currentTimeMillis())
+        }
+        rotationDao.clearRotationQueue()
+        if (reindexed.isNotEmpty()) rotationDao.insertRotationItems(reindexed)
+    }
+
+    suspend fun reorderRotationQueue(
+        userIdListInOrder: List<Long>,
+        reason: String,
+        changedBy: String
+    ) = database.withTransaction {
         val currentQueue = rotationDao.getRotationQueueList().associateBy { it.userId }
-        val updatedItems = userIdListInOrder.mapIndexed { index, uId ->
-            val existing = currentQueue[uId] ?: RotationItem(userId = uId, position = index + 1)
+        val updatedItems = userIdListInOrder.distinct().mapIndexed { index, userId ->
+            val existing = currentQueue[userId] ?: RotationItem(userId = userId, position = index + 1)
             existing.copy(position = index + 1, updatedAt = System.currentTimeMillis())
         }
-        rotationDao.insertRotationItems(updatedItems)
+        persistRotationQueue(updatedItems)
 
         rotationDao.insertAdjustment(
             RotationAdjustment(
@@ -93,8 +116,8 @@ class DournaRepository(private val database: AppDatabase) {
                 previousPosition = 1,
                 newPosition = 1,
                 adjustmentType = "reorder",
-                reason = reason,
-                changedBy = changedBy
+                reason = reason.ifBlank { "Ordre de rotation mis à jour" },
+                changedBy = changedBy.ifBlank { "Admin" }
             )
         )
     }
@@ -105,57 +128,59 @@ class DournaRepository(private val database: AppDatabase) {
         reason: String,
         targetUserId: Long? = null,
         changedBy: String = "Admin"
-    ) {
+    ) = database.withTransaction {
         val queue = rotationDao.getRotationQueueList().sortedBy { it.position }.toMutableList()
-        val targetIndex = queue.indexOfFirst { it.userId == userId }
-        if (targetIndex == -1) return
+        val selectedIndex = queue.indexOfFirst { it.userId == userId }
+        if (selectedIndex == -1) return@withTransaction
 
-        val prevPos = queue[targetIndex].position
+        val previousPosition = queue[selectedIndex].position
 
         when (adjustmentType) {
-            "skip" -> {
-                // Move this person to the end of the queue
-                val item = queue.removeAt(targetIndex)
-                queue.add(item)
-            }
+            "skip" -> queue.add(queue.removeAt(selectedIndex))
+
             "postpone" -> {
-                // Move down by 1 position
-                if (targetIndex < queue.size - 1) {
-                    val item = queue.removeAt(targetIndex)
-                    queue.add(targetIndex + 1, item)
+                if (selectedIndex < queue.lastIndex) {
+                    val item = queue.removeAt(selectedIndex)
+                    queue.add(selectedIndex + 1, item)
                 }
             }
+
             "exchange" -> {
-                if (targetUserId != null) {
-                    val otherIndex = queue.indexOfFirst { it.userId == targetUserId }
-                    if (otherIndex != -1) {
-                        val tempPos = queue[targetIndex].position
-                        queue[targetIndex] = queue[targetIndex].copy(position = queue[otherIndex].position)
-                        queue[otherIndex] = queue[otherIndex].copy(position = tempPos)
-                    }
+                val otherIndex = targetUserId?.let { target ->
+                    queue.indexOfFirst { it.userId == target }
+                } ?: -1
+                if (otherIndex >= 0 && otherIndex != selectedIndex) {
+                    val selected = queue[selectedIndex]
+                    queue[selectedIndex] = queue[otherIndex]
+                    queue[otherIndex] = selected
                 }
             }
-            "reset" -> {
-                // Reset queue according to user IDs ascending
-                queue.sortBy { it.userId }
+
+            "reassign" -> {
+                val otherIndex = targetUserId?.let { target ->
+                    queue.indexOfFirst { it.userId == target }
+                } ?: -1
+                if (otherIndex >= 0 && otherIndex != selectedIndex) {
+                    val replacement = queue.removeAt(otherIndex)
+                    val destination = if (otherIndex < selectedIndex) selectedIndex - 1 else selectedIndex
+                    queue.add(destination, replacement)
+                }
             }
+
+            "reset" -> queue.sortBy { it.userId }
         }
 
-        // Re-index position values 1..N
-        val reindexed = queue.mapIndexed { idx, rot ->
-            rot.copy(position = idx + 1, updatedAt = System.currentTimeMillis())
-        }
-        rotationDao.insertRotationItems(reindexed)
+        persistRotationQueue(queue)
+        val newPosition = rotationDao.getRotationForUser(userId)?.position ?: previousPosition
 
-        val newPos = reindexed.firstOrNull { it.userId == userId }?.position ?: prevPos
         rotationDao.insertAdjustment(
             RotationAdjustment(
                 affectedUserId = userId,
-                previousPosition = prevPos,
-                newPosition = newPos,
+                previousPosition = previousPosition,
+                newPosition = newPosition,
                 adjustmentType = adjustmentType,
-                reason = reason,
-                changedBy = changedBy
+                reason = reason.ifBlank { "Ajustement manuel de la rotation" },
+                changedBy = changedBy.ifBlank { "Admin" }
             )
         )
     }
@@ -166,8 +191,7 @@ class DournaRepository(private val database: AppDatabase) {
     val upcomingEvents: Flow<List<Event>> = eventDao.getUpcomingEvents()
 
     fun getNextUpcomingEvent(): Flow<Event?> {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        val currentDate = sdf.format(Date())
+        val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
         return eventDao.getNextUpcomingEvent(currentDate)
     }
 
@@ -180,89 +204,97 @@ class DournaRepository(private val database: AppDatabase) {
         event: Event,
         selectedDishIds: List<Long>,
         customDishNames: List<String> = emptyList()
-    ): Long {
-        val eventId = eventDao.insertEvent(event)
+    ): Long = database.withTransaction {
+        val eventId = eventDao.insertEvent(event.copy(updatedAt = System.currentTimeMillis()))
 
-        // Clear existing dishes mapping & re-insert
         eventDao.deleteEventDishes(eventId)
-        val dishMappings = selectedDishIds.map { dishId ->
+        val dishMappings = selectedDishIds.distinct().map { dishId ->
             EventDish(eventId = eventId, dishId = dishId, dishType = "main")
         }
-        if (dishMappings.isNotEmpty()) {
-            eventDao.insertEventDishes(dishMappings)
-        }
+        if (dishMappings.isNotEmpty()) eventDao.insertEventDishes(dishMappings)
 
-        // Add custom dishes if any
-        for (customDish in customDishNames) {
-            if (customDish.isNotBlank()) {
+        customDishNames
+            .map(String::trim)
+            .filter(String::isNotEmpty)
+            .distinct()
+            .forEach { customDish ->
                 val customId = dishDao.insertDish(
                     Dish(
                         nameFr = customDish,
                         category = "main",
-                        description = "Custom dish for event #${event.title}"
+                        description = "Grand plat ajouté pour ${event.title}",
+                        servingSize = "8-10 personnes"
                     )
                 )
-                eventDao.insertEventDish(EventDish(eventId = eventId, dishId = customId))
+                eventDao.insertEventDish(
+                    EventDish(eventId = eventId, dishId = customId, dishType = "main")
+                )
             }
-        }
 
-        return eventId
+        eventId
     }
 
-    suspend fun updateEventStatus(eventId: Long, newStatus: String) {
-        val event = eventDao.getEventById(eventId) ?: return
-        val updated = event.copy(status = newStatus, updatedAt = System.currentTimeMillis())
-        eventDao.updateEvent(updated)
+    /** Updates event metadata without touching its menu. */
+    suspend fun updateEventDetails(event: Event) {
+        eventDao.updateEvent(event.copy(updatedAt = System.currentTimeMillis()))
+    }
 
-        // Business rule: If event completed, advance rotation automatically
+    suspend fun updateEventStatus(eventId: Long, newStatus: String) = database.withTransaction {
+        val event = eventDao.getEventById(eventId) ?: return@withTransaction
+        if (event.status == newStatus) return@withTransaction
+
+        eventDao.updateEvent(event.copy(status = newStatus, updatedAt = System.currentTimeMillis()))
+
+        // Completing an event advances the host once. Repeated taps are idempotent.
         if (newStatus == "completed") {
-            val hostUserId = event.hostUserId
-            val rotItem = rotationDao.getRotationForUser(hostUserId)
-            if (rotItem != null) {
-                // Update host's last hosted date & count
-                rotationDao.updateRotationItem(
-                    rotItem.copy(
-                        lastHostedAt = System.currentTimeMillis(),
-                        hostedCount = rotItem.hostedCount + 1,
-                        updatedAt = System.currentTimeMillis()
-                    )
+            val queue = rotationDao.getRotationQueueList().sortedBy { it.position }.toMutableList()
+            val hostIndex = queue.indexOfFirst { it.userId == event.hostUserId }
+            if (hostIndex >= 0) {
+                val originalHost = queue.removeAt(hostIndex)
+                val completedHost = originalHost.copy(
+                    lastHostedAt = System.currentTimeMillis(),
+                    hostedCount = originalHost.hostedCount + 1,
+                    updatedAt = System.currentTimeMillis()
                 )
-                // Move completed host to end of active queue
-                adjustRotationTurn(
-                    userId = hostUserId,
-                    adjustmentType = "skip",
-                    reason = "Completed event: ${event.title}",
-                    changedBy = "System (Auto Rotation)"
+                queue.add(completedHost)
+                persistRotationQueue(queue)
+
+                rotationDao.insertAdjustment(
+                    RotationAdjustment(
+                        affectedUserId = event.hostUserId,
+                        previousPosition = hostIndex + 1,
+                        newPosition = queue.size,
+                        adjustmentType = "completed",
+                        reason = "Repas terminé : ${event.title}",
+                        changedBy = "Système"
+                    )
                 )
             }
         }
     }
 
-    suspend fun duplicateEvent(eventId: Long): Long {
-        val original = eventDao.getEventById(eventId) ?: return 0L
+    suspend fun duplicateEvent(eventId: Long): Long = database.withTransaction {
+        val original = eventDao.getEventById(eventId) ?: return@withTransaction 0L
         val originalDishes = eventDao.getEventDishesList(eventId)
 
-        val newSlug = "ev-copy-${System.currentTimeMillis() % 10000}"
         val copy = original.copy(
             id = 0,
-            title = "Copy of ${original.title}",
-            slug = newSlug,
+            title = "Copie de ${original.title}",
+            slug = "ev-copy-${System.currentTimeMillis()}",
             status = "draft",
             createdAt = System.currentTimeMillis(),
             updatedAt = System.currentTimeMillis()
         )
         val newId = eventDao.insertEvent(copy)
-
         val newDishes = originalDishes.map { it.copy(id = 0, eventId = newId) }
-        eventDao.insertEventDishes(newDishes)
-
-        return newId
+        if (newDishes.isNotEmpty()) eventDao.insertEventDishes(newDishes)
+        newId
     }
 
-    suspend fun deleteEvent(event: Event) {
-        eventDao.deleteEvent(event)
+    suspend fun deleteEvent(event: Event) = database.withTransaction {
         attendanceDao.deleteAttendanceForEvent(event.id)
         eventDao.deleteEventDishes(event.id)
+        eventDao.deleteEvent(event)
     }
 
     // Dishes
@@ -284,7 +316,8 @@ class DournaRepository(private val database: AppDatabase) {
     // Attendance
     val allAttendance: Flow<List<Attendance>> = attendanceDao.getAllAttendance()
 
-    fun getAttendanceForEvent(eventId: Long): Flow<List<Attendance>> = attendanceDao.getAttendanceForEvent(eventId)
+    fun getAttendanceForEvent(eventId: Long): Flow<List<Attendance>> =
+        attendanceDao.getAttendanceForEvent(eventId)
 
     suspend fun submitAttendance(
         eventId: Long,
@@ -297,23 +330,23 @@ class DournaRepository(private val database: AppDatabase) {
         val existing = attendanceDao.getUserAttendance(eventId, userId)
         val attendance = existing?.copy(
             response = response,
-            additionalGuests = additionalGuests,
-            dietaryNote = dietaryNote,
-            message = message,
+            additionalGuests = additionalGuests.coerceAtLeast(0),
+            dietaryNote = dietaryNote.trim(),
+            message = message.trim(),
             respondedAt = System.currentTimeMillis()
         ) ?: Attendance(
             eventId = eventId,
             userId = userId,
             response = response,
-            additionalGuests = additionalGuests,
-            dietaryNote = dietaryNote,
-            message = message,
+            additionalGuests = additionalGuests.coerceAtLeast(0),
+            dietaryNote = dietaryNote.trim(),
+            message = message.trim(),
             respondedAt = System.currentTimeMillis()
         )
         attendanceDao.insertOrUpdateAttendance(attendance)
     }
 
-    // Event Photos
+    // Event photos
     fun getEventPhotos(eventId: Long): Flow<List<EventPhoto>> = eventDao.getEventPhotos(eventId)
     suspend fun addEventPhoto(photo: EventPhoto) = eventDao.insertEventPhoto(photo)
 }

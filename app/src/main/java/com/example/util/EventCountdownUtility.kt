@@ -54,7 +54,8 @@ object EventCountdownCalculator {
 
     fun calculate(eventDate: String, eventTime: String): EventCountdownState {
         try {
-            val eventCal = Calendar.getInstance()
+            val moroccoTimeZone = TimeZone.getTimeZone("Africa/Casablanca")
+            val eventCal = Calendar.getInstance(moroccoTimeZone)
             val dateParts = eventDate.split("-")
             val timeParts = eventTime.split(":")
 
@@ -71,14 +72,14 @@ object EventCountdownCalculator {
             eventCal.set(year, month, day, hour, minute, 0)
             eventCal.set(Calendar.MILLISECOND, 0)
 
-            val nowCal = Calendar.getInstance()
+            val nowCal = Calendar.getInstance(moroccoTimeZone)
             val diffMs = eventCal.timeInMillis - nowCal.timeInMillis
 
             // Today check
             val isToday = nowCal.get(Calendar.YEAR) == year &&
                     nowCal.get(Calendar.DAY_OF_YEAR) == eventCal.get(Calendar.DAY_OF_YEAR)
 
-            if (diffMs <= 0 && !isToday) {
+            if (diffMs <= 0) {
                 return EventCountdownState(
                     isPast = true,
                     urgencyLevel = UrgencyLevel.PAST,

@@ -809,7 +809,7 @@ fun HistoryStatsScreen(
         items(filteredAndSortedEvents) { event ->
             val host = uiState.users.firstOrNull { it.id == event.hostUserId }
             val coHost = event.coHostUserId?.let { id -> uiState.users.firstOrNull { it.id == id } }
-            val hostLabel = if (coHost != null) "Hôtes : ${host?.fullName ?: ""} & ${coHost.fullName} 🤝" else "Hôte : ${host?.fullName ?: "Hôte Daret Food"}"
+            val hostLabel = if (coHost != null) "Hôtes : ${host?.fullName ?: ""} & ${coHost.fullName} 🤝" else "Hôte : ${host?.fullName ?: "Hôte Daret"}"
 
             Card(
                 modifier = Modifier

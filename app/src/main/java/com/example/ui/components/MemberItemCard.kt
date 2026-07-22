@@ -157,7 +157,7 @@ fun MemberGridCard(
             Surface(
                 onClick = {
                     val cleanPhone = whatsappNum.replace(" ", "").replace("+", "")
-                    val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Salam ${user.fullName}, à propos de la Daret Food...")}"
+                    val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Salam ${user.fullName}, à propos de la Daret...")}"
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (e: Exception) {
@@ -360,7 +360,7 @@ fun MemberItemCard(
                     IconButton(
                         onClick = {
                             val cleanPhone = whatsappNum.replace(" ", "").replace("+", "")
-                            val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Salam ${user.fullName}, à propos de la Daret Food...")}"
+                            val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Salam ${user.fullName}, à propos de la Daret...")}"
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             } catch (e: Exception) {}

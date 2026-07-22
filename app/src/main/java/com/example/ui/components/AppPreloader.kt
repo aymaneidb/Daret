@@ -73,7 +73,7 @@ fun AppPreloader(
         currentStatusText = "Chargement des membres..."
         delay(400)
         progress = 0.55f
-        currentStatusText = "Calcul de la rotation Daret Food..."
+        currentStatusText = "Calcul de la rotation Daret..."
         delay(400)
         progress = 0.85f
         currentStatusText = "Préparation des plats et réceptions..."
@@ -164,7 +164,7 @@ fun AppPreloader(
                 text = "DARET",
                 fontSize = 36.sp,
                 fontWeight = FontWeight.Bold,
-                color = DeepGreenPrimary,
+                color = Color.White,
                 letterSpacing = 6.sp
             )
 
@@ -181,7 +181,7 @@ fun AppPreloader(
             Text(
                 text = "Préparez votre prochaine\ntable entre amis",
                 fontSize = 15.sp,
-                color = DeepGreenPrimary,
+                color = Color.White.copy(alpha = 0.92f),
                 fontWeight = FontWeight.Medium,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 lineHeight = 20.sp

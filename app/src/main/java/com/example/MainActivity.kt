@@ -38,24 +38,40 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val initialInviteSlug = intent?.data?.lastPathSegment
         setContent {
             DournaTheme {
-                DournaMainApp(viewModel = viewModel)
+                DournaMainApp(
+                    viewModel = viewModel,
+                    initialInviteSlug = initialInviteSlug
+                )
             }
         }
     }
 }
 
 @Composable
-fun DournaMainApp(viewModel: DournaViewModel) {
+fun DournaMainApp(
+    viewModel: DournaViewModel,
+    initialInviteSlug: String? = null
+) {
     val uiState by viewModel.uiState.collectAsState()
     var showPreloader by remember { mutableStateOf(true) }
+    var handledInviteSlug by remember { mutableStateOf<String?>(null) }
 
     if (showPreloader || !uiState.isDatabaseInitialized) {
         AppPreloader(
             onFinished = { showPreloader = false }
         )
         return
+    }
+
+    LaunchedEffect(initialInviteSlug, uiState.isDatabaseInitialized) {
+        val slug = initialInviteSlug?.takeIf { it.isNotBlank() }
+        if (slug != null && slug != handledInviteSlug) {
+            handledInviteSlug = slug
+            viewModel.loadEventBySlug(slug)
+        }
     }
 
     val navItems = listOf(

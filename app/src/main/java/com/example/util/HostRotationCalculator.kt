@@ -39,7 +39,11 @@ data class HostSuggestion(
  */
 object HostRotationCalculator {
 
-    private val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    private val moroccoTimeZone = java.util.TimeZone.getTimeZone("Africa/Casablanca")
+    private val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply {
+        timeZone = moroccoTimeZone
+        isLenient = false
+    }
 
     /**
      * Calculates detailed hosting statistics and fairness ranking for all active members.
@@ -49,17 +53,23 @@ object HostRotationCalculator {
         events: List<Event>,
         rotationQueue: List<RotationItem>
     ): List<MemberHostingStats> {
-        val activeUsers = users.filter { it.active }
-        val queueMap = rotationQueue.associateBy { it.userId }
         val nowMillis = System.currentTimeMillis()
+        val activeUsers = users.filter { user ->
+            user.active && (user.unavailableUntil == null || user.unavailableUntil <= nowMillis)
+        }
+        val queueMap = rotationQueue.associateBy { it.userId }
 
         return activeUsers.map { user ->
             // Filter past/completed events where this user was host or co-host
             val hostedEvents = events.filter { ev ->
-                ev.hostUserId == user.id && (ev.status == "completed" || parseDateToMillis(ev.date) <= nowMillis)
+                val eventTime = parseDateToMillis(ev.date)
+                ev.hostUserId == user.id &&
+                    (ev.status == "completed" || (eventTime != null && eventTime <= nowMillis))
             }
             val coHostedEvents = events.filter { ev ->
-                ev.coHostUserId == user.id && (ev.status == "completed" || parseDateToMillis(ev.date) <= nowMillis)
+                val eventTime = parseDateToMillis(ev.date)
+                ev.coHostUserId == user.id &&
+                    (ev.status == "completed" || (eventTime != null && eventTime <= nowMillis))
             }
 
             val primaryCount = hostedEvents.size
@@ -153,12 +163,11 @@ object HostRotationCalculator {
         return rankedStats.map { it.user.id }
     }
 
-    private fun parseDateToMillis(dateStr: String): Long {
+    private fun parseDateToMillis(dateStr: String): Long? {
         return try {
-            val date = sdf.parse(dateStr)
-            date?.time ?: 0L
-        } catch (e: Exception) {
-            0L
+            sdf.parse(dateStr)?.time
+        } catch (_: Exception) {
+            null
         }
     }
 }

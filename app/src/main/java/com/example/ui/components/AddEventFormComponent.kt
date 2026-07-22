@@ -136,11 +136,11 @@ fun AddEventFormComponent(
     LaunchedEffect(primaryHostId, coHostId) {
         val host1Name = activeMembers.firstOrNull { it.id == primaryHostId }?.fullName ?: "Hôte"
         val host2Name = activeMembers.firstOrNull { it.id == coHostId }?.fullName
-        if (title.isBlank() || title.startsWith("Daret Food – ")) {
+        if (title.isBlank() || title.startsWith("Daret – ")) {
             title = if (host2Name != null) {
-                "Daret Food – Repas chez $host1Name & $host2Name"
+                "Daret – Repas chez $host1Name & $host2Name"
             } else {
-                "Daret Food – Repas chez $host1Name"
+                "Daret – Repas chez $host1Name"
             }
         }
     }
@@ -205,7 +205,7 @@ fun AddEventFormComponent(
                             color = Color.White
                         )
                         Text(
-                            text = "Remplissez les détails du prochain repas Daret Food",
+                            text = "Remplissez les détails du prochain repas Daret",
                             fontSize = 12.sp,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -636,7 +636,7 @@ fun AddEventFormComponent(
                     }
 
                     Text(
-                        text = "Choisissez le plat principal traditionnel parmi la sélection officielle Daret Food :",
+                        text = "Choisissez le plat principal traditionnel parmi la sélection officielle Daret :",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
@@ -843,7 +843,7 @@ fun AddEventFormComponent(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Règle Daret Food (+1 = Dessert Penalty 🍮)",
+                            text = "Règle Daret (+1 = Dessert Penalty 🍮)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
                             color = TerracottaPrimary

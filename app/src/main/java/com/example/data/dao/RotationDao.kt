@@ -28,6 +28,9 @@ interface RotationDao {
     @Update
     suspend fun updateRotationItems(items: List<RotationItem>)
 
+    @Query("DELETE FROM rotation WHERE userId = :userId")
+    suspend fun deleteRotationItemForUser(userId: Long)
+
     @Query("DELETE FROM rotation")
     suspend fun clearRotationQueue()
 

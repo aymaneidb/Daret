@@ -4,8 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.database.AppDatabase
 import com.example.data.database.InitialDataSeed
 import com.example.data.model.*
@@ -13,7 +15,6 @@ import com.example.repository.DournaRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
-import java.text.SimpleDateFormat
 import java.util.*
 
 sealed class Screen(val title: String, val iconName: String) {
@@ -164,7 +165,7 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
             "Tajine d'Agneau aux Pruneaux 🥩",
             "Couscous Royal aux 7 Légumes 🍲",
             "Seffa Medfouna au Poulet ✨",
-            "Chwa Brochettes & Salades Marocaines 🍢"
+            "Chwa & Brochettes mixtes 🍢"
         )
         val selectedDish = sampleMenus.random()
 
@@ -240,33 +241,29 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             val event = repository.getEventById(eventId)
             val eventDishes = repository.getDishesForEvent(eventId)
-            repository.getAttendanceForEvent(eventId).collect { attendances ->
-                _uiState.update {
-                    it.copy(
-                        selectedEventForInvitation = event,
-                        selectedEventDishes = eventDishes,
-                        selectedEventAttendance = attendances
-                    )
-                }
+            val attendances = repository.getAttendanceForEvent(eventId).first()
+            _uiState.update {
+                it.copy(
+                    selectedEventForInvitation = event,
+                    selectedEventDishes = eventDishes,
+                    selectedEventAttendance = attendances
+                )
             }
         }
     }
 
     fun loadEventBySlug(slug: String) {
         viewModelScope.launch {
-            val event = repository.getEventBySlug(slug)
-            if (event != null) {
-                val eventDishes = repository.getDishesForEvent(event.id)
-                repository.getAttendanceForEvent(event.id).collect { attendances ->
-                    _uiState.update {
-                        it.copy(
-                            selectedEventForInvitation = event,
-                            selectedEventDishes = eventDishes,
-                            selectedEventAttendance = attendances,
-                            currentScreen = Screen.PublicInvitation(slug)
-                        )
-                    }
-                }
+            val event = repository.getEventBySlug(slug) ?: return@launch
+            val eventDishes = repository.getDishesForEvent(event.id)
+            val attendances = repository.getAttendanceForEvent(event.id).first()
+            _uiState.update {
+                it.copy(
+                    selectedEventForInvitation = event,
+                    selectedEventDishes = eventDishes,
+                    selectedEventAttendance = attendances,
+                    currentScreen = Screen.PublicInvitation(slug)
+                )
             }
         }
     }
@@ -359,7 +356,7 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
 
             if (isNew) {
                 addNotification(
-                    title = "🎉 Nouveau repas Daret Food programmé !",
+                    title = "🎉 Nouveau repas Daret programmé !",
                     message = "L'hôte $hostName organise un repas le ${eventToSave.date} à ${eventToSave.venueName}.",
                     type = NotificationType.NEW_EVENT,
                     eventId = eventId,
@@ -436,7 +433,12 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
 
             val user = repository.getUserById(userId)
             val userName = user?.fullName ?: "Un membre"
-            val responseText = if (response == "attending") "présence confirmée" else "décliné"
+            val responseText = when (response) {
+                "present" -> "présence confirmée"
+                "maybe" -> "réponse : peut-être"
+                "absent" -> "absence confirmée"
+                else -> "réponse mise à jour"
+            }
             addNotification(
                 title = "✅ Inscription RSVP enregistrée",
                 message = "$userName ($responseText) avec $guests accompagnateur(s).",
@@ -490,14 +492,14 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // WhatsApp Invitation Link Sharing Helper for Daret Food
+    // WhatsApp Invitation Link Sharing Helper for Daret
     fun generateWhatsAppMessage(
         event: Event,
         hostName: String,
         coHostName: String? = null,
         dishesNames: String
     ): String {
-        val publicLink = "https://daretfood.app/invite/${event.slug}"
+        val publicLink = "${BuildConfig.INVITE_BASE_URL.trimEnd('/')}/${event.slug}"
         val menuText = if (dishesNames.isNotBlank()) dishesNames else "Menu gourmand marocain"
         val hostsText = if (!coHostName.isNullOrBlank()) {
             "$hostName & $coHostName"
@@ -506,7 +508,7 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         return """
-            🍲 DARET FOOD – ROTATION CULINAIRE 🇲🇦
+            🍲 DARET – LA ROTATION GOURMANDE 🇲🇦
 
             Salam les amis 👋
 
@@ -517,7 +519,7 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
             🤝 Hôtes : $hostsText
             🍽️ Menu : $menuText
 
-            ⚠️ RÈGLE DARET FOOD : Tout invité hors boucle (+1) paie un DESSERT EXTRA 🍮 ! (Sauf s'il rejoint définitivement la boucle).
+            ⚠️ Règle Daret : chaque invité hors groupe (+1) apporte un dessert, sauf s'il rejoint définitivement la rotation.
 
             👉 Confirmez votre présence & vos accompagnateurs ici :
             $publicLink
@@ -555,7 +557,7 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
                         action = Intent.ACTION_SEND
                         putExtra(Intent.EXTRA_TEXT, message)
                         type = "text/plain"
-                    }, "Partager l'invitation Daret Food sur WhatsApp"
+                    }, "Partager l'invitation Daret"
                 )
                 context.startActivity(shareIntent)
             }
@@ -570,9 +572,9 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
             Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded"))
         }
         try {
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            // ignore
+            context.startActivity(Intent.createChooser(intent, "Ouvrir le lieu"))
+        } catch (_: Exception) {
+            Toast.makeText(context, "Aucune application de cartes disponible", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -674,9 +676,8 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
                         suggestion.eventId?.let { evId ->
                             val event = repository.getEventById(evId)
                             if (event != null && suggestion.suggestedValue.isNotBlank()) {
-                                repository.saveEvent(
-                                    event.copy(date = suggestion.suggestedValue),
-                                    emptyList()
+                                repository.updateEventDetails(
+                                    event.copy(date = suggestion.suggestedValue)
                                 )
                             }
                         }
@@ -685,9 +686,11 @@ class DournaViewModel(application: Application) : AndroidViewModel(application) 
                         suggestion.eventId?.let { evId ->
                             val event = repository.getEventById(evId)
                             if (event != null && suggestion.suggestedValue.isNotBlank()) {
-                                repository.saveEvent(
-                                    event.copy(address = suggestion.suggestedValue, venueName = suggestion.suggestedValue),
-                                    emptyList()
+                                repository.updateEventDetails(
+                                    event.copy(
+                                        address = suggestion.suggestedValue,
+                                        venueName = suggestion.suggestedValue
+                                    )
                                 )
                             }
                         }

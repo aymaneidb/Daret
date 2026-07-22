@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,12 +30,8 @@ import com.example.ui.theme.*
 
 // Preset Moroccan Avatar options
 val PRESET_AVATARS = listOf(
-    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-    "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150",
-    "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-    "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=150",
-    "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=150"
+    "avatar_1", "avatar_2", "avatar_3", "avatar_4",
+    "avatar_5", "avatar_6", "avatar_7", "avatar_8"
 )
 
 @Composable
@@ -78,12 +76,12 @@ fun MyProfileDialog(
             ) {
                 // Avatar Selection
                 Text("Photo de profil / Avatar", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Row(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    PRESET_AVATARS.forEach { avatarUrl ->
-                        val isSelected = selectedImage == avatarUrl
+                    itemsIndexed(PRESET_AVATARS) { index, avatarKey ->
+                        val isSelected = selectedImage == avatarKey
                         Box(
                             modifier = Modifier
                                 .size(44.dp)
@@ -93,10 +91,15 @@ fun MyProfileDialog(
                                     color = if (isSelected) DeepGreenPrimary else Color.LightGray,
                                     shape = CircleShape
                                 )
-                                .clickable { selectedImage = avatarUrl },
+                                .clickable { selectedImage = avatarKey },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("👤", fontSize = 20.sp)
+                            Text(
+                                text = (index + 1).toString(),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = DeepGreenPrimary
+                            )
                             if (isSelected) {
                                 Box(
                                     modifier = Modifier

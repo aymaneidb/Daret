@@ -19,6 +19,10 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.model.Dish
 import com.example.data.model.Event
 import com.example.data.model.User
 import com.example.ui.DournaUiState
@@ -41,6 +46,7 @@ import com.example.ui.Screen
 import com.example.ui.components.CountdownTimerCard
 import com.example.ui.components.MainEventDashboard
 import com.example.ui.components.MoroccanHeaderCard
+import com.example.ui.components.MyProfileDialog
 import com.example.ui.components.MoroccanZelligePattern
 import com.example.util.EventCountdownBadge
 import com.example.util.EventCountdownCalculator
@@ -59,6 +65,8 @@ fun DashboardScreen(
     val coHost = nextEvent?.coHostUserId?.let { id -> uiState.users.firstOrNull { it.id == id } }
     val dishesNames = uiState.selectedEventDishes.map { it.nameFr }
     val confirmedCount = uiState.selectedEventAttendance.count { it.response == "present" }
+    val currentUser = uiState.users.firstOrNull { it.id == uiState.currentUserId }
+    var showProfileDialog by remember { mutableStateOf(false) }
 
     // Toast notification when upcoming event is less than 48 hours away
     LaunchedEffect(nextEvent?.id, nextEvent?.date, nextEvent?.startTime) {
@@ -172,12 +180,24 @@ fun DashboardScreen(
 
                             // Notification & Admin toggle buttons
                             Column(horizontalAlignment = Alignment.End) {
-                                if (uiState.unreadNotificationCount > 0) {
-                                    IconButton(
-                                        onClick = { viewModel.toggleNotificationsDialog() },
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .background(TerracottaSecondary, CircleShape)
+                                IconButton(
+                                    onClick = { viewModel.toggleNotificationsDialog() },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(
+                                            if (uiState.unreadNotificationCount > 0) TerracottaSecondary
+                                            else Color.White.copy(alpha = 0.16f),
+                                            CircleShape
+                                        )
+                                ) {
+                                    BadgedBox(
+                                        badge = {
+                                            if (uiState.unreadNotificationCount > 0) {
+                                                Badge(containerColor = SandAccent) {
+                                                    Text(uiState.unreadNotificationCount.toString(), color = DeepGreenPrimary)
+                                                }
+                                            }
+                                        }
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Notifications,
@@ -186,8 +206,23 @@ fun DashboardScreen(
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
                                 }
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                IconButton(
+                                    onClick = { showProfileDialog = true },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccountCircle,
+                                        contentDescription = "Mon profil",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 FilterChip(
                                     selected = uiState.isAdminMode,
@@ -628,18 +663,15 @@ fun DashboardScreen(
                         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                     )
 
-                    val dishesList = listOf(
-                        Triple("Tajine de viande\naux pruneaux", R.drawable.img_tajine_pruneaux_1784670838866, "Plat principal"),
-                        Triple("Salades\nmarocaines", R.drawable.img_salades_marocaines_1784717707180, "Entrée"),
-                        Triple("Thé marocain\nà la menthe", R.drawable.img_the_marocain_1784717722702, "Boisson"),
-                        Triple("Jawhara", R.drawable.img_jawhara_dessert_1784717739587, "Dessert")
-                    )
+                    val dishesList = uiState.selectedEventDishes
+                        .ifEmpty { uiState.dishes.filter { it.category == "main" } }
+                        .take(4)
 
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(dishesList) { (title, imageRes, category) ->
+                        items(dishesList, key = { it.id }) { dish ->
                             Card(
                                 modifier = Modifier
                                     .width(135.dp)
@@ -653,8 +685,8 @@ fun DashboardScreen(
                                     modifier = Modifier.padding(10.dp)
                                 ) {
                                     Image(
-                                        painter = painterResource(id = imageRes),
-                                        contentDescription = title,
+                                        painter = painterResource(id = dishImageResource(dish)),
+                                        contentDescription = dish.nameFr,
                                         modifier = Modifier
                                             .size(90.dp)
                                             .clip(RoundedCornerShape(14.dp)),
@@ -664,7 +696,7 @@ fun DashboardScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
 
                                     Text(
-                                        text = title,
+                                        text = dish.nameFr,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = TextDark,
@@ -722,5 +754,36 @@ fun DashboardScreen(
                 )
             }
         }
+
+        if (showProfileDialog && currentUser != null) {
+            MyProfileDialog(
+                user = currentUser,
+                onDismiss = { showProfileDialog = false },
+                onSave = { fullName, phone, whatsapp, image, preferences, notes ->
+                    viewModel.updateMyProfile(
+                        userId = currentUser.id,
+                        fullName = fullName,
+                        phoneNumber = phone,
+                        whatsappNumber = whatsapp,
+                        profileImage = image,
+                        foodPreferences = preferences,
+                        notes = notes
+                    )
+                }
+            )
+        }
     }
 }
+
+private fun dishImageResource(dish: Dish): Int = when (dish.image) {
+    "img_pastilla_poulet_1784670828596" -> R.drawable.img_pastilla_poulet_1784670828596
+    "img_pastilla_seafood_1784723341922" -> R.drawable.img_pastilla_seafood_1784723341922
+    "img_poulet_olives_1784723359300" -> R.drawable.img_poulet_olives_1784723359300
+    "img_rfissa_beldi_1784723372156" -> R.drawable.img_rfissa_beldi_1784723372156
+    "img_mechoui_agneau_1784723408615" -> R.drawable.img_mechoui_agneau_1784723408615
+    "img_tanjia_marrakchia_1784723394596" -> R.drawable.img_tanjia_marrakchia_1784723394596
+    "img_seafood_platter_1784723426985" -> R.drawable.img_seafood_platter_1784723426985
+    "img_moroccan_feast_hero_1784670818414" -> R.drawable.img_moroccan_feast_hero_1784670818414
+    else -> R.drawable.img_tajine_pruneaux_1784670838866
+}
+

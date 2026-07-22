@@ -205,8 +205,8 @@ private fun GatheringListItem(
     onOpenMap: () -> Unit
 ) {
     val eventAttendances = allAttendance.filter { it.eventId == event.id }
-    val goingCount = eventAttendances.filter { it.response == "attending" }.sumOf { 1 + it.additionalGuests }
-    val notGoingCount = eventAttendances.count { it.response == "declined" }
+    val goingCount = eventAttendances.filter { it.response == "present" }.sumOf { 1 + it.additionalGuests }
+    val notGoingCount = eventAttendances.count { it.response == "absent" }
     val myAttendance = eventAttendances.firstOrNull { it.userId == currentUserId }
     val myResponse = myAttendance?.response
 
@@ -478,12 +478,12 @@ private fun GatheringListItem(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val isAttending = myResponse == "attending"
-                        val isDeclined = myResponse == "declined"
+                        val isAttending = myResponse == "present"
+                        val isDeclined = myResponse == "absent"
 
                         // Going Button
                         Button(
-                            onClick = { onToggleRsvp(event.id, if (isAttending) "pending" else "attending") },
+                            onClick = { onToggleRsvp(event.id, if (isAttending) "unanswered" else "present") },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp),
@@ -517,7 +517,7 @@ private fun GatheringListItem(
 
                         // Not Going Button
                         Button(
-                            onClick = { onToggleRsvp(event.id, if (isDeclined) "pending" else "declined") },
+                            onClick = { onToggleRsvp(event.id, if (isDeclined) "unanswered" else "absent") },
                             modifier = Modifier
                                 .weight(1f)
                                 .height(36.dp),

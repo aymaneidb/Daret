@@ -253,7 +253,7 @@ fun MembersScreen(
         AlertDialog(
             onDismissRequest = { userToDelete = null },
             title = { Text("Supprimer le membre") },
-            text = { Text("Voulez-vous vraiment retirer ${userToDelete?.fullName} du groupe Daret Food ? Sa position en rotation sera réajustée.") },
+            text = { Text("Voulez-vous vraiment retirer ${userToDelete?.fullName} du groupe Daret ? Sa position en rotation sera réajustée.") },
             confirmButton = {
                 Button(
                     onClick = {

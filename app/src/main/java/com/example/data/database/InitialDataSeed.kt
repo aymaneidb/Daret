@@ -25,12 +25,12 @@ object InitialDataSeed {
                 User(id = 3, fullName = "Taha", profileImage = "avatar_3", phoneNumber = "+212 663 334455", whatsappNumber = "+212 663 334455", email = "taha@example.com", foodPreferences = "Couscous royal & Rfissa au poulet beldi", allergies = "Aucune", notes = "Amateur de grand thé à la menthe"),
                 User(id = 4, fullName = "Mehdi", profileImage = "avatar_4", phoneNumber = "+212 664 445566", whatsappNumber = "+212 664 445566", email = "mehdi@example.com", foodPreferences = "Pastilla fruits de mer & Poisson", allergies = "Arachides", notes = "Master thé de menthe et pâtisseries"),
                 User(id = 5, fullName = "Hatim", profileImage = "avatar_5", phoneNumber = "+212 665 556677", whatsappNumber = "+212 665 556677", email = "hatim@example.com", foodPreferences = "Méchoui d'agneau & Chwa brochettes", allergies = "Aucune", notes = "Spécialiste cuisson au feu de bois"),
-                User(id = 6, fullName = "Anas", profileImage = "avatar_6", phoneNumber = "+212 666 667788", whatsappNumber = "+212 666 667788", email = "anas@example.com", foodPreferences = "Tajine Kefta aux œufs & Jawhara", allergies = "Lactose modéré", notes = "Toujours très enthousiaste"),
+                User(id = 6, fullName = "Anas", profileImage = "avatar_6", phoneNumber = "+212 666 667788", whatsappNumber = "+212 666 667788", email = "anas@example.com", foodPreferences = "Tajine de kefta aux œufs & Djaj mhamer", allergies = "Lactose modéré", notes = "Toujours très enthousiaste"),
                 User(id = 7, fullName = "Brahim", profileImage = "avatar_7", phoneNumber = "+212 667 778899", whatsappNumber = "+212 667 778899", email = "brahim@example.com", foodPreferences = "Jdad mhamer bel dghmira", allergies = "Aucune", notes = "Animation musicale de la soirée"),
-                User(id = 8, fullName = "Amine", profileImage = "avatar_8", phoneNumber = "+212 668 889900", whatsappNumber = "+212 668 889900", email = "amine@example.com", foodPreferences = "Seffa Medfouna & Salades marocaines", allergies = "Sensible au gluten", notes = "Joue du luth traditionnel"),
+                User(id = 8, fullName = "Amine", profileImage = "avatar_8", phoneNumber = "+212 668 889900", whatsappNumber = "+212 668 889900", email = "amine@example.com", foodPreferences = "Seffa medfouna & Couscous tfaya", allergies = "Sensible au gluten", notes = "Joue du luth traditionnel"),
                 User(id = 9, fullName = "Youssef", profileImage = "avatar_9", phoneNumber = "+212 669 990011", whatsappNumber = "+212 669 990011", email = "youssef@example.com", foodPreferences = "Tajine d'agneau aux pruneaux", allergies = "Aucune", notes = "Hôte de la précédente édition"),
-                User(id = 10, fullName = "Wadia", profileImage = "avatar_10", phoneNumber = "+212 670 001122", whatsappNumber = "+212 670 001122", email = "wadia@example.com", foodPreferences = "Briouates au fromage & Pastilla au lait", allergies = "Aucune", notes = "Aime les grandes tables conviviales"),
-                User(id = 11, fullName = "Aymane TL", profileImage = "avatar_11", phoneNumber = "+212 671 112233", whatsappNumber = "+212 671 112233", email = "aymane.tl@example.com", foodPreferences = "Pastilla au poulet & Harira marocaine", allergies = "Aucune", notes = "Team Lead / Coordinateur du groupe Daret")
+                User(id = 10, fullName = "Wadia", profileImage = "avatar_10", phoneNumber = "+212 670 001122", whatsappNumber = "+212 670 001122", email = "wadia@example.com", foodPreferences = "Pastilla au poulet & Couscous aux sept légumes", allergies = "Aucune", notes = "Aime les grandes tables conviviales"),
+                User(id = 11, fullName = "Aymane TL", profileImage = "avatar_11", phoneNumber = "+212 671 112233", whatsappNumber = "+212 671 112233", email = "aymane.tl@example.com", foodPreferences = "Pastilla au poulet & Chwa mixte", allergies = "Aucune", notes = "Team Lead / Coordinateur du groupe Daret")
             )
             userDao.insertUsers(users)
 
@@ -85,13 +85,13 @@ object InitialDataSeed {
                 Dish(id = 14, nameFr = "Grand poisson grillé", nameAr = "سمك كبير مشوي", category = "main", description = "Poisson frais grillé aux épices méditerranéennes et citron vert", image = "img_seafood_platter_1784723426985", dietaryTags = "seafood,gluten-free", servingSize = "6-8 personnes", popularityScore = 8, timesServed = 1),
                 Dish(id = 15, nameFr = "Plateau de fruits de mer", nameAr = "طبق فواكه البحر", category = "main", description = "Plateau prestigieux de crevettes royales, langoustines, calamars et crevettes grises", image = "img_seafood_platter_1784723426985", dietaryTags = "seafood", servingSize = "8 personnes", popularityScore = 9, timesServed = 1),
 
-                // Starters, Drinks & Desserts
-                Dish(id = 16, nameFr = "Harira marocaine", nameAr = "الحريرة المغربية", category = "starter", description = "Soupe traditionnelle onctueuse aux tomates, pois chiches, lentilles et herbes fraîches", image = "img_salades_marocaines_1784717707180", dietaryTags = "vegetarian", servingSize = "10 personnes", popularityScore = 9, timesServed = 3),
-                Dish(id = 17, nameFr = "Salades marocaines variées", nameAr = "سلاطات مغربية", category = "starter", description = "Assortiment de Zaalouk, Taktouka poivrons-tomates, carottes au cumin", image = "img_salades_marocaines_1784717707180", dietaryTags = "vegetarian,gluten-free", servingSize = "8 personnes", popularityScore = 9, timesServed = 6),
-                Dish(id = 18, nameFr = "Briouates au fromage et miel", nameAr = "بريوات بالجبن والعسل", category = "starter", description = "Triangles croustillants farcis au fromage frais de chèvre et arrosés de miel d'oranger", image = "img_jawhara_dessert_1784717739587", dietaryTags = "vegetarian,gluten", servingSize = "8 personnes", popularityScore = 8, timesServed = 3),
-                Dish(id = 19, nameFr = "Thé marocain à la menthe", nameAr = "أتاي بالنعناع", category = "drink", description = "Thé vert gunpowder infusé à la menthe fraîche de Meknès et fleurs d'oranger", image = "img_the_marocain_1784717722702", dietaryTags = "vegetarian,gluten-free", servingSize = "10 personnes", popularityScore = 10, timesServed = 10),
-                Dish(id = 20, nameFr = "Jawhara / Pastilla au lait", nameAr = "جوهرة / بسطيلة بالحليب", category = "dessert", description = "Feuilles de ouarka croustillantes superposées d'une crème légère à la fleur d'oranger", image = "img_jawhara_dessert_1784717739587", dietaryTags = "vegetarian,nuts,gluten", servingSize = "6-8 personnes", popularityScore = 9, timesServed = 3),
-                Dish(id = 21, nameFr = "Gâteaux marocains traditionnels", nameAr = "حلويات مغربية", category = "dessert", description = "Sélection de Cornes de gazelle, Ghriba aux amandes et Fekkas", image = "img_jawhara_dessert_1784717739587", dietaryTags = "vegetarian,nuts", servingSize = "10 personnes", popularityScore = 9, timesServed = 5)
+                // Autres grands plats à partager — pas d'entrées ni de petits accompagnements
+                Dish(id = 16, nameFr = "Chwa mixte", nameAr = "الشوا مشكل", category = "main", description = "Grande sélection de viande grillée au charbon : côtelettes, kefta et brochettes", image = "img_mechoui_agneau_1784723408615", dietaryTags = "gluten-free", servingSize = "8-10 personnes", popularityScore = 10, timesServed = 4),
+                Dish(id = 17, nameFr = "Tajine de viande aux pruneaux", nameAr = "طاجين اللحم بالبرقوق", category = "main", description = "Grand tajine de viande fondante aux pruneaux, amandes grillées, cannelle et sésame", image = "img_tajine_pruneaux_1784670838866", dietaryTags = "nuts,gluten-free", servingSize = "8 personnes", popularityScore = 10, timesServed = 5),
+                Dish(id = 18, nameFr = "Couscous aux sept légumes", nameAr = "كسكس بسبع خضاري", category = "main", description = "Grand couscous familial à la viande, pois chiches et sept légumes", image = "img_moroccan_feast_hero_1784670818414", dietaryTags = "gluten", servingSize = "10-12 personnes", popularityScore = 10, timesServed = 5),
+                Dish(id = 19, nameFr = "Djaj mhamer bel dghmira", nameAr = "دجاج محمر بالدغميرة", category = "main", description = "Poulet rôti et doré, servi avec une dghmira généreuse aux oignons et épices marocaines", image = "img_poulet_olives_1784723359300", dietaryTags = "gluten-free", servingSize = "6-8 personnes", popularityScore = 10, timesServed = 4),
+                Dish(id = 20, nameFr = "Tajine de kefta aux œufs", nameAr = "طاجين الكفتة بالبيض", category = "main", description = "Grand tajine de kefta à la sauce tomate épicée, terminé avec des œufs", image = "img_tajine_pruneaux_1784670838866", dietaryTags = "gluten-free", servingSize = "6-8 personnes", popularityScore = 9, timesServed = 3),
+                Dish(id = 21, nameFr = "Couscous tfaya", nameAr = "كسكس بالتفاية", category = "main", description = "Couscous de fête au poulet, oignons caramélisés, raisins secs et cannelle", image = "img_moroccan_feast_hero_1784670818414", dietaryTags = "gluten", servingSize = "8-10 personnes", popularityScore = 9, timesServed = 2)
             )
             dishDao.insertDishes(dishes)
 
@@ -108,7 +108,7 @@ object InitialDataSeed {
                 venueName = "Villa Youssef",
                 address = "12 Rue des Oliviers, Souissi, Rabat",
                 googleMapsUrl = "https://maps.google.com/?q=Rabat+Souissi",
-                description = "Soirée d'ouverture officielle de notre rotation Daret Food. Ambiance chaleureuse et Tajine d'agneau mémorable !",
+                description = "Soirée d'ouverture officielle de notre rotation Daret. Ambiance chaleureuse et Tajine d'agneau mémorable !",
                 coverImage = "img_moroccan_feast_hero_1784670818414",
                 guestLimit = 12,
                 dressCode = "Tenue traditionnelle / Beldi élégant",
@@ -160,7 +160,7 @@ object InitialDataSeed {
                 venueName = "Résidence Ayoub",
                 address = "Avenue Annakhil, Hay Riad, Rabat",
                 googleMapsUrl = "https://maps.google.com/?q=Rabat+Hay+Riad",
-                description = "Grand repas de rentrée chez Ayoub pour démarrer le nouveau cycle Daret Food ! Ayoub nous accueille le 1er vendredi de septembre pour une soirée gastronomique inoubliable.",
+                description = "Grand repas de rentrée chez Ayoub pour démarrer le nouveau cycle Daret ! Ayoub nous accueille le 1er vendredi de septembre pour une soirée gastronomique inoubliable.",
                 coverImage = "img_pastilla_poulet_1784670828596",
                 guestLimit = 12,
                 dressCode = "Chic & Chaleureux",
@@ -173,12 +173,12 @@ object InitialDataSeed {
 
             eventDao.insertEvents(listOf(event1, event2, upcomingEvent))
 
-            // Event 3 selected dishes
+            // Event 3: uniquement de grands plats marocains à partager
             val eventDishes = listOf(
-                EventDish(eventId = 3, dishId = 17, dishType = "starter", notes = "Zaalouk et Taktouka"),
                 EventDish(eventId = 3, dishId = 1, dishType = "main", notes = "Pastilla au poulet traditionnelle"),
-                EventDish(eventId = 3, dishId = 20, dishType = "dessert", notes = "Jawhara au lait et amandes"),
-                EventDish(eventId = 3, dishId = 19, dishType = "drink", notes = "Thé à la menthe raffiné")
+                EventDish(eventId = 3, dishId = 17, dishType = "main", notes = "Tajine de viande aux pruneaux et amandes"),
+                EventDish(eventId = 3, dishId = 19, dishType = "main", notes = "Djaj mhamer bel dghmira"),
+                EventDish(eventId = 3, dishId = 16, dishType = "main", notes = "Chwa mixte au charbon")
             )
             eventDao.insertEventDishes(eventDishes)
 

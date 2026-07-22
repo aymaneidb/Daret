@@ -195,7 +195,7 @@ fun SuggestionDialog(
             Button(
                 onClick = {
                     val finalType = if (isDishLimitReached) "extra_dish_request" else selectedType
-                    val finalTitle = title.ifBlank { "Suggestion de ${selectedEvent?.title ?: "Daret Food"}" }
+                    val finalTitle = title.ifBlank { "Suggestion de ${selectedEvent?.title ?: "Daret"}" }
                     onSubmitSuggestion(
                         finalType,
                         finalTitle,
