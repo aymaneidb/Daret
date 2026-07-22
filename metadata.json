@@ -1,0 +1,6 @@
+{
+  "name": "Daret",
+  "description": "A clean, modern Moroccan dining rotation app for friends with event management, menu creation, RSVP system, WhatsApp sharing, and rotation tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
