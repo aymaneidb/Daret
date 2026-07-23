@@ -14,6 +14,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
+      - name: Verify Daret source version
+        shell: bash
+        run: |
+          echo "===== Commit being built ====="
+          echo "$GITHUB_SHA"
+
+          echo "===== Source version ====="
+          grep -nE 'versionCode|versionName' app/build.gradle.kts
+
+          echo "===== Database configuration ====="
+          grep -nE 'daret_database|dourna_database|version[[:space:]]*=' \
+            app/src/main/java/com/example/data/database/AppDatabase.kt
+
+          grep -q 'versionName = "1.2.0"' app/build.gradle.kts
+          grep -q 'daret_database' \
+            app/src/main/java/com/example/data/database/AppDatabase.kt
+
+          echo "Daret 1.2.0 source confirmed"
+
       - name: Initialize build log
         shell: bash
         run: |
