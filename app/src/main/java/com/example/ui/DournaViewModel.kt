@@ -49,23 +49,67 @@ data class DournaUiState(
     val showNotificationsDialog: Boolean = false,
     val latestNotificationBanner: NotificationItem? = null,
     val suggestions: List<Suggestion> = emptyList(),
-    val dishVotes: List<DishVote> = emptyList()
+    val dishVotes: List<DishVote> = emptyList(),
+    val initializationError: String? = null
 )
 
 class DournaViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
-    private val repository = DournaRepository(database)
+    private var database = AppDatabase.getDatabase(application)
+    private var repository = DournaRepository(database)
+    private var observersStarted = false
 
     private val _uiState = MutableStateFlow(DournaUiState())
     val uiState: StateFlow<DournaUiState> = _uiState.asStateFlow()
 
     init {
+        initializeDatabase(resetFirst = false)
+    }
+
+    private fun initializeDatabase(resetFirst: Boolean) {
         viewModelScope.launch {
-            InitialDataSeed.seedDatabaseIfEmpty(database)
-            _uiState.update { it.copy(isDatabaseInitialized = true) }
-            observeData()
-            seedInitialNotifications()
+            _uiState.update {
+                it.copy(
+                    isDatabaseInitialized = false,
+                    initializationError = null
+                )
+            }
+
+            try {
+                if (resetFirst) {
+                    AppDatabase.resetDatabase(getApplication())
+                    database = AppDatabase.getDatabase(getApplication())
+                    repository = DournaRepository(database)
+                    observersStarted = false
+                }
+
+                InitialDataSeed.seedDatabaseIfEmpty(database)
+
+                if (!observersStarted) {
+                    observeData()
+                    observersStarted = true
+                }
+
+                seedInitialNotifications()
+                _uiState.update {
+                    it.copy(
+                        isDatabaseInitialized = true,
+                        initializationError = null
+                    )
+                }
+            } catch (error: Throwable) {
+                _uiState.update {
+                    it.copy(
+                        isDatabaseInitialized = true,
+                        initializationError = error.message
+                            ?: error::class.java.simpleName
+                    )
+                }
+            }
         }
+    }
+
+    fun retryInitialization() {
+        initializeDatabase(resetFirst = true)
     }
 
     private fun seedInitialNotifications() {

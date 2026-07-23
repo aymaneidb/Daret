@@ -20,7 +20,7 @@ import com.example.data.model.*
         Suggestion::class,
         DishVote::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +33,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dishVoteDao(): DishVoteDao
 
     companion object {
+        private const val DATABASE_NAME = "daret_database"
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -41,10 +43,22 @@ abstract class AppDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "dourna_database"
-                ).build()
+                    DATABASE_NAME
+                )
+                    // Daret is still an MVP. A clean rebuild is safer than a startup
+                    // crash when a development build changes the local Room schema.
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
+            }
+        }
+
+        fun resetDatabase(context: Context) {
+            synchronized(this) {
+                INSTANCE?.close()
+                INSTANCE = null
+                context.applicationContext.deleteDatabase(DATABASE_NAME)
             }
         }
     }

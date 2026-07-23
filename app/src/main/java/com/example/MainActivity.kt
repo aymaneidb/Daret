@@ -59,6 +59,14 @@ fun DournaMainApp(
     var showPreloader by remember { mutableStateOf(true) }
     var handledInviteSlug by remember { mutableStateOf<String?>(null) }
 
+    uiState.initializationError?.let { errorMessage ->
+        StartupRecoveryScreen(
+            errorMessage = errorMessage,
+            onRetry = viewModel::retryInitialization
+        )
+        return
+    }
+
     if (showPreloader || !uiState.isDatabaseInitialized) {
         AppPreloader(
             onFinished = { showPreloader = false }
@@ -237,3 +245,61 @@ fun DournaMainApp(
         }
     }
 }
+
+@Composable
+private fun StartupRecoveryScreen(
+    errorMessage: String,
+    onRetry: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(28.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = Icons.Default.RestartAlt,
+                contentDescription = null,
+                tint = TerracottaPrimary,
+                modifier = Modifier.size(56.dp)
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = "Daret doit réinitialiser ses données locales",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = DeepGreenPrimary
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Cette version corrige une incompatibilité de base de données issue des anciens APK. Appuie sur le bouton pour repartir avec une base propre.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextMuted
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = errorMessage.take(180),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted.copy(alpha = 0.75f)
+            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Button(
+                onClick = onRetry,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = DeepGreenPrimary,
+                    contentColor = Color.White
+                )
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Réinitialiser et ouvrir Daret")
+            }
+        }
+    }
+}
+
